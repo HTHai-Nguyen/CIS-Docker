@@ -1,0 +1,20 @@
+# CIS Docker Benchmark v1.9.0 - 5.5: Không dùng privileged container
+# Host: fedorix | 2026-11-30 18:53:37 | user: root
+
+$ docker ps --quiet --all | xargs -r docker inspect --format '{{ .Id }}: Privileged={{ .HostConfig.Privileged }}'
+    84209abc9ba6418afd3cb2d81bc0517ab280c8064b274097c7ff316b5ceaba16: Privileged=false
+    b958c06e75e3bddf92c77a312c8353d62a511657127ac58a7c91030457bcca84: Privileged=false
+    610986b6ac7b64630172c135804da6539b83979308c7d567a522b5d624eef951: Privileged=false
+    188ff6c4d515dadee22d7e319721312072b0e5d50b5508ae80761ef0208b257a: Privileged=false
+    2852d9152c81ab837bffa9f2f1bee610f0cff06b7f9381c796ff702e8ab0d65c: Privileged=false
+    ffc218f9809550a937ea1882f230f5cca48edb15998aa561bf5b593bcc690252: Privileged=false
+    7864f0cf9672eed2a3fc4be9916dab4418f7d3f243575a757ba0a690e0e681dc: Privileged=false
+    e1286dbbb39ea76e1a282387081d3dd2b8622410144dbb209d3251dee69c5d0b: Privileged=false
+    6da52962cabd48a7c7d71ca5f1406de6783ff3956b8a22ab4935c83829eed39d: Privileged=false
+    6f03eab88c9757110ed42bb0b530d52156ad1e3c986cab3621cc0df8bf013d03: Privileged=false
+    eaefa90cb0460d30126594d3249f14582f2a983251092317a2e24cc887502d80: Privileged=true
+    6e0c95573fb25fbe82d5c82ec0a914c94c24b7795cdbe4a228f8f8da549dea21: Privileged=false
+    94d179092691f93c2a04904d27b7d8a0842a5eaa4a4f8ab78df21924037aa621: Privileged=false
+
+# KẾT LUẬN ĐỀ XUẤT
+[5.5] FAIL   | Không dùng privileged container | evidence: 1/13 container privileged: /boutique-cadvisor-1 -> sửa: tạo lại container KHÔNG dùng --privileged (privileged: false trong compose)

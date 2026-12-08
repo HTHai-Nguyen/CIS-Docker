@@ -1,0 +1,13 @@
+# CIS Docker Benchmark v1.9.0 - 2.3: Log level của daemon là info
+# Host: fedorix | 2026-12-08 07:47:03 | user: root
+
+$ ps -ef | grep '[d]ockerd'
+    root        1564       1  0 07:35 ?        00:00:03 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+
+$ grep 'log-level' /etc/docker/daemon.json
+
+$ systemctl show -p ExecStart docker.service
+    ExecStart={ path=/usr/bin/dockerd ; argv[]=/usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock ; ignore_errors=no ; start_time=[Tue 2026-12-08 07:35:58 +07] ; stop_time=[n/a] ; pid=1564 ; code=(null) ; status=0/0 }
+
+# KẾT LUẬN ĐỀ XUẤT
+[2.3] PASS   | Docker daemon log-level là info | evidence: tham số dockerd: không đặt; /etc/docker/daemon.json log-level: không đặt (mặc định của Docker là info)

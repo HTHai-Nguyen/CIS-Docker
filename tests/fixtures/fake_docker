@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Lệnh docker GIẢ LẬP cho kiểm thử các tiêu chí đọc container / docker info
+# (không cần Docker daemon thật). Dữ liệu lấy từ file $FAKE_CONTAINERS, mỗi dòng
+# một container, các trường ngăn bởi "|":
+#   1 id | 2 tên | 3 running(true/false) | 4 pid | 5 user | 6 privileged
+#   7 memory(byte) | 8 ports(json) | 9 devices(json) | 10 securityopt(json)
+#   11 cgroupparent | 12 health(none/healthy/unhealthy/starting)
+#   13 mounts "nguồn:đích,nguồn:đích"
+# Biến khác:
+#   FAKE_DOCKER_DOWN=1     giả lập daemon không chạy
+#   FAKE_ROOTDIR=<dir>     DockerRootDir trả về cho docker info
+#   FAKE_SECOPTS=<json>    SecurityOptions trả về cho docker info
+DATA="${FAKE_CONTAINERS:-/dev/null}"
+down() { echo "Cannot connect to the Docker daemon at unix:///var/run/docker.sock" >&2; exit 1; }
+field() { cut -d'|' -f"$1" <<<"$row"; }
+case "$1" in
+    --version) echo "Docker version 0.0.0-fake"; exit 0 ;;
+    info)
+        [[ -n "${FAKE_DOCKER_DOWN:-}" ]] && down
+        fmt="$3"
+        case "$fmt" in
+            *DockerRootDir*)   echo "${FAKE_ROOTDIR:-/var/lib/docker}" ;;
+            *SecurityOptions*) echo "${FAKE_SECOPTS:-[\"name=seccomp,profile=builtin\",\"name=cgroupns\"]}" ;;
+            *Cgroup*)          echo "CgroupDriver=systemd CgroupVersion=2" ;;
+            *)                 echo "fake" ;;
+        esac; exit 0 ;;
+    ps)
+        [[ -n "${FAKE_DOCKER_DOWN:-}" ]] && down
+        if [[ " $* " == *" --all "* || " $* " == *" -a"* ]]; then cut -d'|' -f1 "$DATA" | sed '/^$/d'
+        else awk -F'|' '$3=="true" {print $1}' "$DATA"; fi
+        exit 0 ;;
+    exec) exit 1 ;;   # không giả lập docker exec -> script phải dùng /proc trên host
+    inspect)
+        shift; [[ "$1" == --format ]] && { fmt="$2"; shift 2; }
+        for id in "$@"; do
+            row="$(grep "^$id|" "$DATA")" || { echo "Error: No such object: $id" >&2; exit 1; }
+            name="/$(field 2)"
+            if [[ "$fmt" == *CgroupParent*Health* ]]; then
+                printf '%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s\n' "$name" "$(field 3)" "$(field 4)" "$(field 5)" \
+                    "$(field 6)" "$(field 7)" "$(field 8)" "$(field 9)" "$(field 10)" "$(field 11)" "$(field 12)"
+            elif [[ "$fmt" == *Privileged* ]]; then
+                echo "$name Privileged=$(field 6)"
+            elif [[ "$fmt" == *Mounts* ]]; then
+                IFS=',' read -ra ms <<<"$(field 13)"
+                for m in "${ms[@]}"; do [[ -n "$m" ]] && echo "$name ${m%%:*}=>${m#*:}"; done
+                echo
+            else
+                echo "$id: $(field 2)"
+            fi
+        done; exit 0 ;;
+esac
+exit 1

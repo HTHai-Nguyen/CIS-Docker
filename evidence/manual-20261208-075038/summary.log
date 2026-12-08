@@ -1,0 +1,11 @@
+== cisdock | CIS Docker Benchmark v1.9.0 | tiêu chí MANUAL: KẾT LUẬN ĐỀ XUẤT ==
+Host: fedorix | 2026-12-08 07:50:38 | user: root
+Docker: Docker version 29.10.1, build c48360f
+Kết luận dưới đây là đề xuất của script; người kiểm tra xác nhận trong checklist_manual.md
+-----------------------------------------------------------------
+[4.1] FAIL   | Container chạy bằng user không phải root | evidence: 2/13 container đang chạy bằng root: boutique-cadvisor-1(uid=0, User=''), boutique-portainer-1(uid=0, User='') -> sửa: thêm USER <tên> vào Dockerfile hoặc chạy với --user
+[5.5] FAIL   | Không dùng privileged container | evidence: 1/13 container privileged: /boutique-cadvisor-1 -> sửa: tạo lại container KHÔNG dùng --privileged (privileged: false trong compose)
+[5.18] MANUAL | Không cấp trực tiếp thiết bị host cho container | evidence: container có thiết bị host: boutique-cadvisor-1 /dev/kmsg:/dev/kmsg:rwm -> người kiểm tra xác nhận thiết bị có cần không và bỏ quyền 'm' nếu không cần
+[5.32] FAIL   | Không mount Docker socket vào container | evidence: 3 mount vi phạm / 13 container: /boutique-cadvisor-1 /:/rootfs (mount thư mục cha chứa docker.sock); /boutique-cadvisor-1 /var/run:/var/run (mount thư mục cha chứa docker.sock); /boutique-portainer-1 /var/run/docker.sock:/var/run/docker.sock (mount trực tiếp docker.sock) -> sửa: bỏ volume chứa docker.sock khỏi container
+-----------------------------------------------------------------
+Tổng kết (đề xuất): PASS=0  FAIL=3  MANUAL=1  N/A=0

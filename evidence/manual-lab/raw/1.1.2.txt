@@ -1,0 +1,14 @@
+# CIS Docker Benchmark v1.9.0 - 1.1.2: Chỉ người dùng tin cậy điều khiển Docker daemon
+# Host: fedorix | 2026-12-08 07:47:03 | user: root
+
+$ getent group docker
+    docker:x:975:henry
+
+$ getent group sudo admin wheel
+    wheel:x:10:henry
+
+$ stat -c 'Owner=%U Group=%G Mode=%a File=%n' /var/run/docker.sock
+    Owner=root Group=docker Mode=660 File=/var/run/docker.sock
+
+# KẾT LUẬN ĐỀ XUẤT
+[1.1.2] MANUAL | Chỉ người dùng tin cậy điều khiển được Docker daemon | evidence: nhóm docker: [henry]; nhóm sudo/admin/wheel: [henry]; docker.sock: root:docker 660 -> người kiểm tra xác nhận từng tài khoản là tin cậy (hoặc chạy lại với CIS_TRUSTED_USERS=...)

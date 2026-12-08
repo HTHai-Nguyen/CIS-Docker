@@ -1,0 +1,28 @@
+
+##### BƯỚC 1: Audit TRƯỚC khi sửa #####
+$ cat /etc/docker/daemon.json
+(chưa có /etc/docker/daemon.json)
+[2.15] FAIL   | Container bị hạn chế nhận thêm đặc quyền (no-new-privileges) | evidence: dockerd --no-new-privileges: không đặt; daemon.json no-new-privileges: không đặt; runtime NoNewPrivs=1 -> sửa: thêm "no-new-privileges": true vào daemon.json, dockerd --validate, restart docker
+
+##### BƯỚC 2: Sao lưu và cập nhật /etc/docker/daemon.json #####
+Chưa có /etc/docker/daemon.json -> tạo mới (root:root 644)
+$ cat /etc/docker/daemon.json
+{
+  "no-new-privileges": true
+}
+
+##### BƯỚC 3: Kiểm tra cấu hình trước khi restart #####
+$ dockerd --validate --config-file=/etc/docker/daemon.json
+configuration OK
+
+##### BƯỚC 4: Restart Docker và xác minh runtime #####
+$ systemctl restart docker
+$ docker info --format '{{json .SecurityOptions}}'
+["name=seccomp,profile=builtin","name=cgroupns","name=no-new-privileges"]
+$ docker run --rm alpine:3.20 sh -c 'grep "^NoNewPrivs:" /proc/1/status'
+NoNewPrivs:	1
+
+##### BƯỚC 5: Audit SAU khi sửa #####
+[2.15] PASS   | Container bị hạn chế nhận thêm đặc quyền (no-new-privileges) | evidence: dockerd --no-new-privileges: không đặt; daemon.json no-new-privileges: true; runtime NoNewPrivs=1
+
+Hoàn tác (nếu cần): sudo ./remediation/fix_2_15.sh --rollback

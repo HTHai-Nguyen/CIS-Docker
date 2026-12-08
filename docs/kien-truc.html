@@ -1,0 +1,690 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiến trúc cisdock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: một cột tài liệu kỹ thuật, sơ đồ SVG rộng tự cuộn ngang trong khung riêng; nét liền = đã có, nét đứt = đề xuất (đọc được cả khi in trắng đen) */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --fg: #16202b;
+  --muted: #586474;
+  --line: #c3cbd6;
+  --accent: #1d5bbf;
+  --accent-soft: #e5edfa;
+  --ok: #1b7543;
+  --bad: #b2261d;
+  --warn: #9a5800;
+  --na: #667080;
+  --font-body: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f141b; --surface: #161d27; --fg: #e5eaf1; --muted: #9ba7b6; --line: #34404f;
+    --accent: #7ea9f2; --accent-soft: #1b2940; --ok: #5cc18a; --bad: #f08a80; --warn: #e2a64c; --na: #9aa3ae;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f141b; --surface: #161d27; --fg: #e5eaf1; --muted: #9ba7b6; --line: #34404f;
+  --accent: #7ea9f2; --accent-soft: #1b2940; --ok: #5cc18a; --bad: #f08a80; --warn: #e2a64c; --na: #9aa3ae;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px; }
+header { display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+h1 { font-size: clamp(26px, 4vw, 36px); line-height: 1.2; margin: 0; text-wrap: balance; font-weight: 700; }
+h2 { font-size: 21px; margin: 0; text-wrap: balance; font-weight: 700; }
+h3 { font-size: 16px; margin: 0; font-weight: 600; }
+p { margin: 0; max-width: 72ch; }
+.lead { color: var(--muted); font-size: 16px; }
+section { display: flex; flex-direction: column; gap: 16px; }
+.sec-head { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 20px; }
+.sec-head .eyebrow { color: var(--accent); }
+code, .mono { font-family: var(--font-mono); font-size: .88em; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 13px; color: var(--muted); align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 26px; height: 14px; border: 1.5px solid var(--fg); border-radius: 3px; background: var(--surface); }
+.sw.dash { border-style: dashed; border-color: var(--muted); }
+.sw.acc { border-color: var(--accent); border-width: 2.5px; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.stat b { font-size: 28px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.stat span { font-size: 13px; color: var(--muted); }
+
+.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.group { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.group .gh { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.group .gh small { color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
+.group.empty { border-style: dashed; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--font-mono); font-size: 12.5px; padding: 2px 8px; border-radius: 4px; border: 1.5px solid var(--fg); }
+.chip.m { border-style: dashed; border-color: var(--muted); }
+.chip.a { background: var(--accent-soft); border-color: var(--accent); }
+
+.fig { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; }
+.fig svg { display: block; min-width: 860px; width: 100%; height: auto; }
+.cap { font-size: 13.5px; color: var(--muted); }
+
+/* SVG */
+.bx { fill: var(--surface); stroke: var(--fg); stroke-width: 1.5; }
+.bx.soft { stroke: var(--line); }
+.bx.dash { stroke: var(--muted); stroke-dasharray: 6 4; }
+.bx.acc { stroke: var(--accent); stroke-width: 2.2; fill: var(--accent-soft); }
+.bx.band { fill: var(--bg); stroke: var(--line); }
+.bx.band.dash { stroke: var(--muted); stroke-dasharray: 6 4; }
+.chipb { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+.chipb.re { stroke: var(--accent); stroke-width: 2; fill: var(--accent-soft); }
+.t { fill: var(--fg); font-family: var(--font-body); font-size: 13px; }
+.t.b { font-weight: 700; }
+.t.s { font-size: 11.5px; fill: var(--muted); }
+.t.m { font-family: var(--font-mono); font-size: 12px; }
+.t.ms { font-family: var(--font-mono); font-size: 11px; }
+.t.c { text-anchor: middle; }
+.t.acc { fill: var(--accent); }
+.t.ok { fill: var(--ok); font-weight: 700; }
+.t.bad { fill: var(--bad); font-weight: 700; }
+.t.warn { fill: var(--warn); font-weight: 700; }
+.t.na { fill: var(--na); font-weight: 700; }
+.ar { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.ar.dash { stroke-dasharray: 5 4; }
+.halo { stroke: var(--surface); stroke-width: 9; fill: none; }
+.ah { fill: var(--muted); }
+.tag { fill: var(--surface); stroke: var(--fg); stroke-width: 1; }
+.tag.dash { stroke: var(--muted); stroke-dasharray: 3 2; }
+
+/* Môi trường */
+.env { display: flex; flex-direction: column; gap: 12px; }
+.box { border: 1.5px solid var(--fg); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 12px; background: var(--surface); min-width: 0; }
+.box.soft { border-color: var(--line); }
+.box.dash { border-style: dashed; border-color: var(--muted); }
+.box.inner { background: var(--bg); }
+.box .bh { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; align-items: baseline; }
+.box .bh small { color: var(--muted); font-size: 12.5px; }
+.row { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.row3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.box ul { margin: 0; padding-left: 18px; font-size: 13.5px; }
+.box li + li { margin-top: 2px; }
+.note { font-size: 13px; color: var(--muted); border-left: 3px solid var(--warn); padding: 6px 12px; background: var(--surface); }
+
+/* Kiểm thử */
+.pipe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; counter-reset: s; }
+.card { background: var(--surface); border: 1.5px solid var(--fg); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card.dash { border-style: dashed; border-color: var(--muted); }
+.card .k { font-family: var(--font-mono); font-size: 13px; font-weight: 600; word-break: break-word; }
+.card p { font-size: 13.5px; }
+.card .r { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; margin-top: auto; }
+.sink { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+.sink .arrow { color: var(--muted); }
+.sink .pill { border: 1.5px solid var(--fg); border-radius: 999px; padding: 4px 12px; background: var(--surface); }
+.sink .pill.dash { border-style: dashed; border-color: var(--muted); }
+
+pre.tree { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; overflow-x: auto; font-family: var(--font-mono); font-size: 13px; line-height: 1.65; }
+.tree .new { color: var(--accent); font-weight: 600; }
+.tree .cm { color: var(--muted); }
+
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 820px; font-size: 13.5px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; background: var(--bg); position: sticky; top: 0; }
+tr.grp td { background: var(--bg); font-weight: 600; font-size: 13px; color: var(--muted); }
+td.code { font-family: var(--font-mono); font-weight: 600; white-space: nowrap; }
+td .mono { color: var(--muted); }
+.st { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1.5px solid currentColor; white-space: nowrap; font-weight: 600; }
+.st.done { color: var(--ok); }
+.st.hand { color: var(--accent); border-style: dashed; }
+.st.both { color: var(--accent); }
+.st.todo { color: var(--bad); border-style: dotted; }
+.st.wait { color: var(--warn); border-style: dashed; }
+.ty { font-family: var(--font-mono); font-size: 12px; font-weight: 600; }
+
+@media (max-width: 760px) {
+  .row { grid-template-columns: 1fr; }
+  .pipe { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 460px) { .pipe { grid-template-columns: 1fr; } }
+</style>
+</head><body>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">CIS Docker Benchmark v1.9.0 · Đồ án Lập trình kịch bản tự động hóa</div>
+  <h1>Kiến trúc hệ thống cisdock</h1>
+  <p class="lead">Bản đồ toàn bộ hệ thống trước khi đi sâu: phạm vi 20 tiêu chí, các lớp của công cụ, luồng xử lý Automated và Manual, môi trường lab, cách kiểm thử và cách lấy bằng chứng. Tất cả thành phần trong sơ đồ đã được hiện thực và kiểm thử (122/122 ca). Nét đứt dùng cho những gì chưa có kết luận cuối: bước người kiểm tra xác nhận.</p>
+  <div class="legend" aria-label="Chú giải">
+    <span><i class="sw"></i>Đã có, chạy được</span>
+    <span><i class="sw dash"></i>Chờ người kiểm tra xác nhận</span>
+    <span><i class="sw acc"></i>Dùng lại check có sẵn / bước do con người quyết định</span>
+  </div>
+</header>
+
+<!-- 1. Phạm vi -->
+<section>
+  <div class="sec-head">
+    <div class="eyebrow">1 · Phạm vi</div>
+    <h2>20 tiêu chí theo 7 nhóm của CIS</h2>
+    <p>Phân loại Automated/Manual lấy đúng theo CIS v1.9.0. Viền liền là Automated, viền đứt là Manual.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>20</b><span>tiêu chí tổng cộng</span></div>
+    <div class="stat"><b>6</b><span>Automated, đã xong trong cisdock</span></div>
+    <div class="stat"><b>14</b><span>Manual, có script thu bằng chứng + đề xuất</span></div>
+    <div class="stat"><b>+1</b><span>5.32 giữ lại làm kiểm tra bổ sung</span></div>
+  </div>
+  <div class="groups">
+    <div class="group"><div class="gh"><h3>1 · Host Configuration</h3><small>0A · 2M</small></div>
+      <div class="chips"><span class="chip m">1.1.1</span><span class="chip m">1.1.2</span></div></div>
+    <div class="group"><div class="gh"><h3>2 · Docker daemon configuration</h3><small>0A · 2M</small></div>
+      <div class="chips"><span class="chip m">2.3</span><span class="chip m">2.15</span></div></div>
+    <div class="group"><div class="gh"><h3>3 · Daemon configuration files</h3><small>6A · 2M</small></div>
+      <div class="chips"><span class="chip">3.1</span><span class="chip">3.2</span><span class="chip">3.5</span><span class="chip">3.6</span><span class="chip">3.15</span><span class="chip">3.16</span><span class="chip m">3.17</span><span class="chip m">3.18</span></div></div>
+    <div class="group"><div class="gh"><h3>4 · Images &amp; build file</h3><small>0A · 1M</small></div>
+      <div class="chips"><span class="chip m">4.1</span></div></div>
+    <div class="group"><div class="gh"><h3>5 · Container runtime</h3><small>0A · 7M</small></div>
+      <div class="chips"><span class="chip m">5.5</span><span class="chip m">5.11</span><span class="chip m">5.14</span><span class="chip m">5.18</span><span class="chip m">5.22</span><span class="chip m">5.25</span><span class="chip m">5.27</span></div></div>
+    <div class="group empty"><div class="gh"><h3>6 · Security operations · 7 · Swarm</h3><small>0 · 0</small></div>
+      <p style="font-size:13.5px">Chưa chọn tiêu chí. <code>5.32</code> (nhóm 5) được giữ lại làm kiểm tra bổ sung, chạy cùng <code>audit_manual.sh</code>.</p></div>
+  </div>
+</section>
+
+<!-- 2. Kiến trúc tổng thể -->
+<section>
+  <div class="sec-head">
+    <div class="eyebrow">2 · Kiến trúc tổng thể</div>
+    <h2>Năm lớp, từ lệnh người dùng tới đối tượng trên host</h2>
+    <p>Người kiểm tra gọi một trong hai lệnh điều phối. Lệnh điều phối gọi các script kiểm tra riêng lẻ, các script này dùng chung một thư viện để đọc đối tượng trên host. Kết quả đi ra màn hình, log bằng chứng, rồi vào báo cáo. Toàn bộ công cụ chỉ <b>đọc</b>, không sửa hệ thống.</p>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 1080 668" role="img" aria-labelledby="f2t">
+      <title id="f2t">Sơ đồ kiến trúc cisdock gồm lớp người dùng, điều phối, kiểm tra, thư viện, đối tượng host và đầu ra</title>
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+
+      <!-- Người dùng -->
+      <rect class="bx" x="20" y="14" width="780" height="46" rx="8"/>
+      <text class="t b c" x="410" y="42">Người kiểm tra · chạy bằng sudo trên máy lab</text>
+
+      <line class="ar" x1="205" y1="60" x2="205" y2="97" marker-end="url(#ar)"/>
+      <line class="ar" x1="615" y1="60" x2="615" y2="97" marker-end="url(#ar)"/>
+
+      <!-- Lớp điều phối -->
+      <text class="t s" x="20" y="92">ĐIỀU PHỐI</text>
+      <rect class="bx" x="20" y="100" width="370" height="64" rx="8"/>
+      <text class="t m b" x="38" y="127">run_all.sh</text>
+      <text class="t s" x="38" y="150">Automated · tự kết luận PASS / FAIL / N/A</text>
+      <rect class="tag" x="322" y="112" width="56" height="20" rx="4"/>
+      <text class="t ms c" x="350" y="126">ĐÃ CÓ</text>
+
+      <rect class="bx" x="430" y="100" width="370" height="64" rx="8"/>
+      <text class="t m b" x="448" y="127">audit_manual.sh</text>
+      <text class="t s" x="448" y="150">Manual · thu bằng chứng + đề xuất kết luận</text>
+      <rect class="tag" x="732" y="112" width="56" height="20" rx="4"/>
+      <text class="t ms c" x="760" y="126">ĐÃ CÓ</text>
+
+      <!-- run_all -> đầu ra (đi qua kênh y=190, có cầu vượt) -->
+      <path class="ar" d="M390,150 H410 V190 H838" marker-end="url(#ar)"/>
+      <!-- audit -> đầu ra -->
+      <path class="ar" d="M800,132 H950 V166" marker-end="url(#ar)"/>
+
+      <line class="ar" x1="205" y1="164" x2="205" y2="198" marker-end="url(#ar)"/>
+      <line class="halo" x1="615" y1="183" x2="615" y2="197"/>
+      <line class="ar" x1="615" y1="164" x2="615" y2="198" marker-end="url(#ar)"/>
+
+      <!-- Lớp kiểm tra -->
+      <rect class="bx band" x="20" y="200" width="370" height="108" rx="8"/>
+      <text class="t b" x="36" y="222">checks/ · 6 tiêu chí Automated</text>
+      <g>
+        <rect class="chipb" x="36" y="236" width="106" height="28" rx="4"/><text class="t ms c" x="89" y="254">check_3_1.sh</text>
+        <rect class="chipb" x="148" y="236" width="106" height="28" rx="4"/><text class="t ms c" x="201" y="254">check_3_2.sh</text>
+        <rect class="chipb" x="260" y="236" width="114" height="28" rx="4"/><text class="t ms c" x="317" y="254">check_3_5.sh</text>
+        <rect class="chipb" x="36" y="270" width="106" height="28" rx="4"/><text class="t ms c" x="89" y="288">check_3_6.sh</text>
+        <rect class="chipb" x="148" y="270" width="106" height="28" rx="4"/><text class="t ms c" x="201" y="288">check_3_15.sh</text>
+        <rect class="chipb" x="260" y="270" width="114" height="28" rx="4"/><text class="t ms c" x="317" y="288">check_3_16.sh</text>
+      </g>
+
+      <rect class="bx band" x="430" y="200" width="370" height="108" rx="8"/>
+      <text class="t b" x="446" y="222">manual/ · 14 Manual + 5.32</text>
+      <text class="t s" x="650" y="222">viền xanh: dùng lại check có sẵn</text>
+      <g>
+        <rect class="chipb" x="446" y="236" width="44" height="28" rx="4"/><text class="t ms c" x="468" y="254">1.1.1</text>
+        <rect class="chipb" x="496" y="236" width="44" height="28" rx="4"/><text class="t ms c" x="518" y="254">1.1.2</text>
+        <rect class="chipb" x="546" y="236" width="44" height="28" rx="4"/><text class="t ms c" x="568" y="254">2.3</text>
+        <rect class="chipb" x="596" y="236" width="44" height="28" rx="4"/><text class="t ms c" x="618" y="254">2.15</text>
+        <rect class="chipb re" x="646" y="236" width="44" height="28" rx="4"/><text class="t ms c" x="668" y="254">3.17</text>
+        <rect class="chipb re" x="696" y="236" width="44" height="28" rx="4"/><text class="t ms c" x="718" y="254">3.18</text>
+        <rect class="chipb" x="746" y="236" width="44" height="28" rx="4"/><text class="t ms c" x="768" y="254">4.1</text>
+        <rect class="chipb re" x="446" y="270" width="44" height="28" rx="4"/><text class="t ms c" x="468" y="288">5.5</text>
+        <rect class="chipb" x="496" y="270" width="44" height="28" rx="4"/><text class="t ms c" x="518" y="288">5.11</text>
+        <rect class="chipb" x="546" y="270" width="44" height="28" rx="4"/><text class="t ms c" x="568" y="288">5.14</text>
+        <rect class="chipb" x="596" y="270" width="44" height="28" rx="4"/><text class="t ms c" x="618" y="288">5.18</text>
+        <rect class="chipb" x="646" y="270" width="44" height="28" rx="4"/><text class="t ms c" x="668" y="288">5.22</text>
+        <rect class="chipb" x="696" y="270" width="44" height="28" rx="4"/><text class="t ms c" x="718" y="288">5.25</text>
+        <rect class="chipb" x="746" y="270" width="44" height="28" rx="4"/><text class="t ms c" x="768" y="288">5.27</text>
+      </g>
+
+      <line class="ar" x1="205" y1="308" x2="205" y2="338" marker-end="url(#ar)"/>
+      <line class="ar" x1="615" y1="308" x2="615" y2="338" marker-end="url(#ar)"/>
+
+      <!-- Thư viện -->
+      <rect class="bx" x="20" y="340" width="780" height="86" rx="8"/>
+      <text class="t b" x="36" y="362">lib/common.sh</text>
+      <text class="t s" x="150" y="362">thư viện dùng chung · quy ước PASS=0 · FAIL=1 · MANUAL=2 · N/A=3</text>
+      <g>
+        <rect class="chipb" x="30" y="378" width="120" height="34" rx="4"/><text class="t ms c" x="90" y="399">report() raw_sh()</text>
+        <rect class="chipb" x="158" y="378" width="120" height="34" rx="4"/><text class="t ms c" x="218" y="399">find_unit_file()</text>
+        <rect class="chipb" x="286" y="378" width="120" height="34" rx="4"/><text class="t ms c" x="346" y="399">check_owner()</text>
+        <rect class="chipb" x="414" y="378" width="120" height="34" rx="4"/><text class="t ms c" x="474" y="399">check_perm_max()</text>
+        <rect class="chipb" x="542" y="378" width="120" height="34" rx="4"/><text class="t ms c" x="602" y="399">mode_within()</text>
+        <rect class="chipb" x="670" y="378" width="120" height="34" rx="4"/><text class="t ms c" x="730" y="399">container_rows()</text>
+      </g>
+
+      <line class="ar" x1="410" y1="426" x2="410" y2="466" marker-end="url(#ar)"/>
+      <text class="t s" x="422" y="451">chỉ đọc: stat · systemctl show · docker inspect · grep</text>
+
+      <!-- Host -->
+      <rect class="bx soft" x="20" y="468" width="780" height="152" rx="8"/>
+      <text class="t b" x="36" y="490">Đối tượng được kiểm tra trên host</text>
+      <g>
+        <rect class="bx" x="30" y="502" width="144" height="106" rx="6"/>
+        <text class="t b" x="42" y="524">systemd</text>
+        <text class="t ms" x="42" y="544">docker.service</text>
+        <text class="t s" x="42" y="590">3.1 · 3.2</text>
+
+        <rect class="bx" x="184" y="502" width="144" height="106" rx="6"/>
+        <text class="t b" x="196" y="524">/etc/docker</text>
+        <text class="t ms" x="196" y="544">daemon.json</text>
+        <text class="t s" x="196" y="572">3.5 · 3.6 · 3.17</text>
+        <text class="t s" x="196" y="590">3.18 · 2.3 · 2.15</text>
+
+        <rect class="bx" x="338" y="502" width="144" height="106" rx="6"/>
+        <text class="t b" x="350" y="524">Docker socket</text>
+        <text class="t ms" x="350" y="544">/var/run/docker.sock</text>
+        <text class="t s" x="350" y="590">3.15 · 3.16 · 1.1.2</text>
+
+        <rect class="bx" x="492" y="502" width="144" height="106" rx="6"/>
+        <text class="t b" x="504" y="524">Docker Engine</text>
+        <text class="t ms" x="504" y="544">docker inspect</text>
+        <text class="t s" x="504" y="572">4.1 · 5.5 · 5.11 · 5.14</text>
+        <text class="t s" x="504" y="590">5.18 · 5.22 · 5.25 · 5.27</text>
+
+        <rect class="bx" x="646" y="502" width="144" height="106" rx="6"/>
+        <text class="t b" x="658" y="524">Host Linux</text>
+        <text class="t ms" x="658" y="544">/proc/mounts</text>
+        <text class="t ms" x="658" y="560">getent group</text>
+        <text class="t s" x="658" y="590">1.1.1 · 1.1.2</text>
+      </g>
+
+      <!-- Đầu ra -->
+      <text class="t s" x="840" y="92">ĐẦU RA &amp; BẰNG CHỨNG</text>
+      <rect class="bx" x="840" y="168" width="220" height="56" rx="8"/>
+      <text class="t b" x="856" y="191">Màn hình + exit code</text>
+      <text class="t s" x="856" y="211">1 dòng mỗi tiêu chí · 0 1 2 3</text>
+
+      <line class="ar" x1="950" y1="224" x2="950" y2="258" marker-end="url(#ar)"/>
+      <text class="t s" x="958" y="246">tham số -o</text>
+      <rect class="bx" x="840" y="260" width="220" height="56" rx="8"/>
+      <text class="t m b" x="856" y="283">evidence/*.log</text>
+      <text class="t s" x="856" y="303">log bằng chứng có ngày giờ, host</text>
+
+      <line class="ar" x1="950" y1="316" x2="950" y2="350" marker-end="url(#ar)"/>
+      <rect class="bx acc dash" x="840" y="352" width="220" height="56" rx="8"/>
+      <text class="t m b" x="856" y="375">checklist_manual.md</text>
+      <text class="t s" x="856" y="395">người kiểm tra xác nhận Manual</text>
+
+      <line class="ar" x1="950" y1="408" x2="950" y2="466" marker-end="url(#ar)"/>
+      <rect class="bx" x="840" y="468" width="220" height="152" rx="8"/>
+      <text class="t b" x="856" y="494">Báo cáo + slide</text>
+      <text class="t s" x="856" y="518">bảng kết quả 20 tiêu chí</text>
+      <text class="t s" x="856" y="538">ảnh bằng chứng 01–17</text>
+      <text class="t s" x="856" y="558">demo PASS → FAIL → PASS</text>
+      <text class="t s" x="856" y="578">trước / sau sửa 2.15</text>
+
+      <!-- Chú giải -->
+      <rect class="bx" x="20" y="640" width="26" height="14" rx="3"/><text class="t s" x="54" y="652">đã có</text>
+      <rect class="bx dash" x="110" y="640" width="26" height="14" rx="3"/><text class="t s" x="144" y="652">chờ xác nhận</text>
+      <rect class="bx acc" x="210" y="640" width="26" height="14" rx="3"/><text class="t s" x="244" y="652">dùng lại check có sẵn / con người quyết định (nét đứt: chờ ký)</text>
+    </svg>
+  </div>
+  <p class="cap">Hai lệnh điều phối dùng chung thư viện và chung định dạng đầu ra, nên báo cáo chỉ cần đọc một kiểu log. 3.17, 3.18 và 5.5 là Manual theo CIS nhưng đã có check tự động. Lệnh Manual sẽ gọi lại các check này thay vì viết lại.</p>
+</section>
+
+<!-- 3. Luồng Automated -->
+<section>
+  <div class="sec-head">
+    <div class="eyebrow">3 · Luồng xử lý Automated</div>
+    <h2>Một check quyết định trạng thái như thế nào</h2>
+    <p>Mọi check nhóm 3 đi qua cùng một chuỗi câu hỏi. Đối tượng không tồn tại không bao giờ được tính là PASS. Quyền "N hoặc chặt hơn" được kiểm bằng phép AND bit, không so sánh số.</p>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 1000 330" role="img" aria-labelledby="f3t">
+      <title id="f3t">Lưu đồ quyết định PASS, FAIL, MANUAL, N/A của một check Automated</title>
+      <defs>
+        <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <rect class="bx" x="10" y="40" width="160" height="64" rx="8"/>
+      <text class="t b" x="24" y="66">Lấy đường dẫn</text>
+      <text class="t s" x="24" y="88">FragmentPath / CIS_*</text>
+
+      <line class="ar" x1="170" y1="72" x2="201" y2="72" marker-end="url(#ar3)"/>
+      <polygon class="bx" points="265,32 327,72 265,112 203,72"/>
+      <text class="t c" x="265" y="77">Tồn tại?</text>
+
+      <line class="ar" x1="327" y1="72" x2="356" y2="72" marker-end="url(#ar3)"/>
+      <text class="t s" x="332" y="64">có</text>
+      <polygon class="bx" points="420,32 482,72 420,112 358,72"/>
+      <text class="t c" x="420" y="77">Đúng loại?</text>
+
+      <line class="ar" x1="482" y1="72" x2="511" y2="72" marker-end="url(#ar3)"/>
+      <text class="t s" x="487" y="64">có</text>
+      <polygon class="bx" points="580,28 648,72 580,116 512,72"/>
+      <text class="t c" x="580" y="70">stat đọc</text>
+      <text class="t c" x="580" y="86">được?</text>
+
+      <line class="ar" x1="648" y1="72" x2="676" y2="72" marker-end="url(#ar3)"/>
+      <text class="t s" x="652" y="64">có</text>
+      <rect class="bx" x="678" y="34" width="190" height="76" rx="8"/>
+      <text class="t b" x="692" y="56">So sánh với CIS</text>
+      <text class="t ms" x="692" y="77">owner == kỳ vọng</text>
+      <text class="t ms" x="692" y="95">(mode &amp; ~max) == 0</text>
+
+      <!-- nhánh xuống -->
+      <line class="ar" x1="265" y1="112" x2="265" y2="168" marker-end="url(#ar3)"/>
+      <text class="t s" x="272" y="146">không</text>
+      <rect class="bx" x="215" y="170" width="100" height="44" rx="8"/>
+      <text class="t na c" x="265" y="197">N/A</text>
+
+      <line class="ar" x1="420" y1="112" x2="420" y2="168" marker-end="url(#ar3)"/>
+      <text class="t s" x="427" y="146">không</text>
+      <rect class="bx" x="352" y="170" width="136" height="44" rx="8"/>
+      <text class="t bad c" x="420" y="190">FAIL</text>
+      <text class="t s c" x="420" y="206">hoặc MANUAL</text>
+
+      <line class="ar" x1="580" y1="116" x2="580" y2="168" marker-end="url(#ar3)"/>
+      <text class="t s" x="587" y="146">không</text>
+      <rect class="bx" x="530" y="170" width="100" height="44" rx="8"/>
+      <text class="t warn c" x="580" y="197">MANUAL</text>
+
+      <path class="ar" d="M730,110 V168" marker-end="url(#ar3)"/>
+      <text class="t s" x="737" y="146">đạt</text>
+      <rect class="bx" x="680" y="170" width="100" height="44" rx="8"/>
+      <text class="t ok c" x="730" y="197">PASS</text>
+
+      <path class="ar" d="M840,110 V168" marker-end="url(#ar3)"/>
+      <text class="t s" x="847" y="146">không đạt</text>
+      <rect class="bx" x="796" y="170" width="190" height="44" rx="8"/>
+      <text class="t bad c" x="891" y="190">FAIL</text>
+      <text class="t s c" x="891" y="206">kèm lệnh sửa gợi ý</text>
+
+      <!-- report -->
+      <line class="ar" x1="265" y1="214" x2="265" y2="256" marker-end="url(#ar3)"/>
+      <line class="ar" x1="420" y1="214" x2="420" y2="256" marker-end="url(#ar3)"/>
+      <line class="ar" x1="580" y1="214" x2="580" y2="256" marker-end="url(#ar3)"/>
+      <line class="ar" x1="730" y1="214" x2="730" y2="256" marker-end="url(#ar3)"/>
+      <line class="ar" x1="891" y1="214" x2="891" y2="256" marker-end="url(#ar3)"/>
+      <rect class="bx acc" x="10" y="258" width="980" height="58" rx="8"/>
+      <text class="t m b" x="26" y="282">report()</text>
+      <text class="t ms" x="110" y="282">[3.16] FAIL | Docker socket quyền 660 hoặc chặt hơn | evidence: ... mode=666 -&gt; sửa: chmod 660 ...</text>
+      <text class="t s" x="26" y="303">in đúng 1 dòng và trả exit code: PASS=0 · FAIL=1 · MANUAL=2 · N/A=3 → run_all.sh đếm và tổng kết</text>
+    </svg>
+  </div>
+  <p class="cap">"Sai loại" nghĩa là <code>/etc/docker</code> là file thường (FAIL), hoặc <code>docker.sock</code> không phải Unix socket (MANUAL). Với check container (5.x), bước đầu là <code>docker ps --quiet --all</code>: daemon không trả lời thì MANUAL, không có container thì N/A.</p>
+</section>
+
+<!-- 4. Luồng Manual -->
+<section>
+  <div class="sec-head">
+    <div class="eyebrow">4 · Luồng xử lý Manual</div>
+    <h2>Script thu bằng chứng, con người ký kết luận</h2>
+    <p>Đây là chỗ đề tài tách rõ phần tự động và phần thủ công. Script chạy đúng lệnh Audit của CIS và đưa ra kết luận đề xuất. Người kiểm tra là người chốt kết luận cuối cùng. Thiếu bằng chứng thì ghi MANUAL ("Unable to Verify"), không tự cho PASS.</p>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 990 330" role="img" aria-labelledby="f4t">
+      <title id="f4t">Luồng 5 bước cho tiêu chí Manual và nhánh remediation riêng của 2.15</title>
+      <defs>
+        <marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <g>
+        <rect class="bx" x="10" y="30" width="170" height="80" rx="8"/>
+        <text class="t s" x="24" y="52">BƯỚC 1</text>
+        <text class="t b" x="24" y="74">Chạy lệnh Audit</text>
+        <text class="t s" x="24" y="94">nguyên văn trong CIS</text>
+
+        <line class="ar" x1="180" y1="70" x2="203" y2="70" marker-end="url(#ar4)"/>
+        <rect class="bx" x="205" y="30" width="170" height="80" rx="8"/>
+        <text class="t s" x="219" y="52">BƯỚC 2</text>
+        <text class="t b" x="219" y="74">Lưu output thô</text>
+        <text class="t ms" x="219" y="94">raw/&lt;mã&gt;.txt</text>
+
+        <line class="ar" x1="375" y1="70" x2="398" y2="70" marker-end="url(#ar4)"/>
+        <rect class="bx" x="400" y="30" width="170" height="80" rx="8"/>
+        <text class="t s" x="414" y="52">BƯỚC 3</text>
+        <text class="t b" x="414" y="74">Đề xuất kết luận</text>
+        <text class="t s" x="414" y="94">theo quy tắc của CIS</text>
+
+        <line class="ar" x1="570" y1="70" x2="593" y2="70" marker-end="url(#ar4)"/>
+        <rect class="bx acc" x="595" y="30" width="170" height="80" rx="8"/>
+        <text class="t s" x="609" y="52">BƯỚC 4 · CON NGƯỜI</text>
+        <text class="t b" x="609" y="74">Xem xét, xác nhận</text>
+        <text class="t s" x="609" y="94">hoặc sửa kết luận</text>
+
+        <line class="ar" x1="765" y1="70" x2="788" y2="70" marker-end="url(#ar4)"/>
+        <rect class="bx" x="790" y="30" width="190" height="80" rx="8"/>
+        <text class="t s" x="804" y="52">BƯỚC 5</text>
+        <text class="t m b" x="804" y="74">checklist_manual.md</text>
+        <text class="t s" x="804" y="94">kết luận cuối + người ký</text>
+      </g>
+
+      <text class="t s" x="10" y="146">Mức tự động của bước 3</text>
+      <rect class="bx soft" x="10" y="156" width="480" height="40" rx="6"/>
+      <text class="t s" x="22" y="181">Có quy tắc rõ: 2.3 · 3.17 · 3.18 · 4.1 · 5.5 · 5.11 · 5.14 · 5.18 · 5.22 · 5.25 · 5.27</text>
+      <rect class="bx soft" x="500" y="156" width="480" height="40" rx="6"/>
+      <text class="t s" x="512" y="181">Luôn MANUAL: 1.1.2 (đánh giá người dùng) · 1.1.1 (giới hạn WSL2)</text>
+
+      <!-- Nhánh 2.15 -->
+      <path class="ar dash" d="M95,110 V244 H118" marker-end="url(#ar4)"/>
+      <text class="t b" x="10" y="232">2.15</text>
+      <text class="t s" x="120" y="228">Tiêu chí duy nhất được sửa cấu hình · remediation/fix_2_15.sh (có --rollback)</text>
+      <rect class="bx" x="120" y="236" width="180" height="70" rx="8"/>
+      <text class="t b" x="134" y="260">Audit trước</text>
+      <text class="t s" x="134" y="282">sao lưu daemon.json</text>
+
+      <line class="ar" x1="300" y1="271" x2="323" y2="271" marker-end="url(#ar4)"/>
+      <rect class="bx" x="325" y="236" width="210" height="70" rx="8"/>
+      <text class="t b" x="339" y="260">Sửa daemon.json</text>
+      <text class="t ms" x="339" y="282">"no-new-privileges": true</text>
+
+      <line class="ar" x1="535" y1="271" x2="558" y2="271" marker-end="url(#ar4)"/>
+      <rect class="bx" x="560" y="236" width="190" height="70" rx="8"/>
+      <text class="t b" x="574" y="260">Kiểm tra cấu hình</text>
+      <text class="t ms" x="574" y="282">dockerd --validate</text>
+      <text class="t s" x="574" y="298">rồi restart docker</text>
+
+      <line class="ar" x1="750" y1="271" x2="773" y2="271" marker-end="url(#ar4)"/>
+      <rect class="bx" x="775" y="236" width="205" height="70" rx="8"/>
+      <text class="t b" x="789" y="260">Xác minh</text>
+      <text class="t ms" x="789" y="282">NoNewPrivs: 1</text>
+      <text class="t s" x="789" y="298">log trước / sau</text>
+    </svg>
+  </div>
+  <p class="cap">Sửa 2.15 sẽ tạo ra <code>daemon.json</code>, nên ảnh hưởng tới 3.17, 3.18 và 2.3. Báo cáo cần ghi hai trạng thái. Trước khi sửa: chưa có file, 3.17/3.18 là N/A, log-level mặc định là <code>info</code>. Sau khi sửa: file có <code>no-new-privileges</code>.</p>
+</section>
+
+<!-- 5. Môi trường -->
+<section>
+  <div class="sec-head">
+    <div class="eyebrow">5 · Môi trường lab</div>
+    <h2>Một laptop Windows, hai distro WSL2 tách biệt</h2>
+    <p>Docker Desktop không để lại <code>docker.service</code> hay <code>/etc/docker</code> trong WSL. Vì vậy đồ án chạy trên một distro riêng có systemd và Docker Engine thật. Distro này không dùng chung với khóa luận.</p>
+  </div>
+  <div class="env">
+    <div class="box">
+      <div class="bh"><h3>Laptop Windows · WSL2</h3><small>PowerShell: <code>wsl lab</code> vào lab · <code>wsl</code> vào distro khóa luận</small></div>
+      <div class="row">
+        <div class="box inner">
+          <div class="bh"><h3>Distro <code>Ubuntu-24.04</code> · lab đồ án</h3><small>user duyvo · dựng bằng <code>lab/setup_lab.sh</code></small></div>
+          <div class="row3">
+            <div class="box">
+              <h3>Hệ thống được kiểm tra</h3>
+              <ul>
+                <li>systemd (PID 1) → <code>docker.service</code></li>
+                <li>Docker Engine 29.x (<code>dockerd</code>)</li>
+                <li><code>/var/run/docker.sock</code> · root:docker 660</li>
+                <li><code>/etc/docker/daemon.json</code></li>
+              </ul>
+            </div>
+            <div class="box">
+              <h3>Container làm đối tượng</h3>
+              <ul>
+                <li>Online Boutique: 12 container, cổng 8088</li>
+                <li>Container thử: <code>cis-test-55</code>, <code>cis-test-514</code></li>
+                <li>Container demo tạm: privileged / mount socket</li>
+              </ul>
+            </div>
+            <div class="box">
+              <h3>Công cụ</h3>
+              <ul>
+                <li><code>~/cisdock</code> (bản hợp nhất)</li>
+                <li><code>evidence/</code> lưu log</li>
+                <li>Chạy bằng <code>sudo</code></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="box inner dash">
+          <div class="bh"><h3>Distro <code>Ubuntu</code></h3><small>không dùng cho đồ án</small></div>
+          <ul>
+            <li>Docker Desktop</li>
+            <li>Dành riêng cho khóa luận</li>
+            <li>Không có <code>docker.service</code> trong WSL nên không kiểm được nhóm 3</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <p class="note">Phần Manual hiện được chạy trên WSL2 của một thành viên khác (dùng <code>sudo docker</code>, chỉ 2 container thử). Để báo cáo nhất quán, nên chạy lại toàn bộ 20 tiêu chí trên một máy lab, cả trên container thử lẫn Online Boutique.</p>
+  </div>
+</section>
+
+<!-- 6. Kiểm thử và bằng chứng -->
+<section>
+  <div class="sec-head">
+    <div class="eyebrow">6 · Kiểm thử và bằng chứng</div>
+    <h2>Bốn tầng chứng minh công cụ đúng</h2>
+    <p>Mỗi tầng trả lời một câu hỏi khác nhau, từ "logic có đúng không" tới "trên hệ thống thật thì sao". Tất cả đều ghi log vào <code>evidence/</code>.</p>
+  </div>
+  <div class="pipe">
+    <div class="card">
+      <div class="k">tests/test_all.sh</div>
+      <p>Logic có đúng không? Dùng file, socket tạm và lệnh docker giả lập, không đụng hệ thống.</p>
+      <div class="r">122/122 ca · mỗi tiêu chí có ca đạt và không đạt</div>
+    </div>
+    <div class="card">
+      <div class="k">tests/verify_vs_cis.sh</div>
+      <p>Có khớp với CIS không? Chạy nguyên văn lệnh Audit của CIS rồi so với kết luận của cisdock.</p>
+      <div class="r">cần chạy lại trên lab có systemd</div>
+    </div>
+    <div class="card">
+      <div class="k">tests/demo_real.sh</div>
+      <p>Có bắt được lỗi thật không? PASS → tạo cấu hình sai → FAIL → khôi phục → PASS.</p>
+      <div class="r">tự khôi phục kể cả khi Ctrl+C</div>
+    </div>
+    <div class="card">
+      <div class="k">audit_manual.sh + fix_2_15.sh</div>
+      <p>Bằng chứng cho 14 tiêu chí Manual + 5.32, cộng log trước/sau sửa 2.15.</p>
+      <div class="r">chạy thử: 2 PASS · 9 FAIL · 2 MANUAL · 2 N/A trên 7 container mẫu</div>
+    </div>
+  </div>
+  <div class="sink">
+    <span class="pill">evidence/*.log</span><span class="arrow">→</span>
+    <span class="pill dash">checklist_manual.md (người ký)</span><span class="arrow">→</span>
+    <span class="pill">ảnh 01–11 (đã có) + 12–17 (bổ sung)</span><span class="arrow">→</span>
+    <span class="pill">Báo cáo + slide</span>
+  </div>
+</section>
+
+<!-- 7. Thư mục -->
+<section>
+  <div class="sec-head">
+    <div class="eyebrow">7 · Cấu trúc thư mục</div>
+    <h2>Mã nguồn sau khi thêm phần Manual</h2>
+    <p>Dòng màu xanh là phần mới thêm cho 20 tiêu chí, so với bản giữa kỳ.</p>
+  </div>
+<pre class="tree">cisdock/
+├── run_all.sh                <span class="cm"># Automated: chạy, tổng kết, -o log, --only, --list</span>
+<span class="new">├── audit_manual.sh           # Manual: thu bằng chứng 14 tiêu chí + 5.32, đề xuất kết luận</span>
+├── lib/common.sh             <span class="cm"># report, find_unit_file, check_owner, check_perm_max, list_containers</span>
+├── checks/                   <span class="cm"># mỗi tiêu chí 1 file, exit 0/1/2/3</span>
+│   ├── check_3_1.sh  check_3_2.sh  check_3_5.sh  check_3_6.sh
+│   ├── check_3_15.sh check_3_16.sh
+│   ├── check_3_17.sh check_3_18.sh check_5_5.sh   <span class="cm"># Manual theo CIS, audit_manual gọi lại</span>
+│   └── check_5_32.sh                              <span class="cm"># kiểm tra bổ sung ngoài 20 tiêu chí</span>
+<span class="new">├── manual/                   # mỗi tiêu chí Manual 1 file m_&lt;mã&gt;.sh
+│   ├── m_1_1_1.sh m_1_1_2.sh m_2_3.sh m_2_15.sh m_4_1.sh
+│   ├── m_5_11.sh m_5_14.sh m_5_18.sh m_5_22.sh m_5_25.sh m_5_27.sh
+│   └── m_3_17.sh m_3_18.sh m_5_5.sh m_5_32.sh   # ghi bằng chứng rồi gọi lại checks/
+├── remediation/fix_2_15.sh   # sửa có kiểm soát 2.15: sao lưu, validate, restart, xác minh, --rollback</span>
+├── tests/
+│   ├── test_all.sh  verify_vs_cis.sh  demo_real.sh
+│   └── fixtures/fake_docker  <span class="cm"># docker giả lập cho test 5.x</span>
+├── evidence/                 <span class="cm"># log; manual-*/ gồm summary.log, raw/, checklist_manual.md</span>
+├── lab/                      <span class="cm"># setup_lab.sh, boutique/ (Online Boutique)</span>
+└── docs/                     <span class="cm"># sơ đồ cho báo cáo</span></pre>
+</section>
+
+<!-- 8. Ánh xạ -->
+<section>
+  <div class="sec-head">
+    <div class="eyebrow">8 · Ánh xạ</div>
+    <h2>Mỗi tiêu chí đi qua thành phần nào</h2>
+    <p>Bảng tra nhanh: tiêu chí, loại theo CIS, thành phần xử lý, đối tượng hoặc lệnh được đọc, và hiện trạng.</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Mã</th><th>Loại</th><th>Tiêu chí</th><th>Thành phần xử lý</th><th>Đọc gì</th><th>Hiện trạng</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="6">Nhóm 1 · Host Configuration</td></tr>
+        <tr><td class="code">1.1.1</td><td class="ty">M</td><td>Phân vùng riêng cho Docker</td><td>manual/m_1_1_1.sh</td><td class="mono">mountpoint DockerRootDir, /proc/mounts</td><td><span class="st both">Có script</span></td></tr>
+        <tr><td class="code">1.1.2</td><td class="ty">M</td><td>Chỉ user tin cậy điều khiển daemon</td><td>manual/m_1_1_2.sh · luôn MANUAL</td><td class="mono">getent group docker/sudo, stat socket</td><td><span class="st both">Có script</span></td></tr>
+        <tr class="grp"><td colspan="6">Nhóm 2 · Docker daemon configuration</td></tr>
+        <tr><td class="code">2.3</td><td class="ty">M</td><td>log-level là info</td><td>manual/m_2_3.sh</td><td class="mono">daemon.json, tham số dockerd</td><td><span class="st both">Có script</span></td></tr>
+        <tr><td class="code">2.15</td><td class="ty">M</td><td>Hạn chế nhận thêm đặc quyền</td><td>manual/m_2_15.sh + remediation/fix_2_15.sh</td><td class="mono">no-new-privileges, NoNewPrivs</td><td><span class="st both">Có script + sửa</span></td></tr>
+        <tr class="grp"><td colspan="6">Nhóm 3 · Docker daemon configuration files</td></tr>
+        <tr><td class="code">3.1</td><td class="ty">A</td><td>docker.service owner root:root</td><td>checks/check_3_1.sh</td><td class="mono">FragmentPath, stat %U:%G</td><td><span class="st done">Xong</span></td></tr>
+        <tr><td class="code">3.2</td><td class="ty">A</td><td>docker.service quyền ≤ 644</td><td>checks/check_3_2.sh</td><td class="mono">stat %a</td><td><span class="st done">Xong</span></td></tr>
+        <tr><td class="code">3.5</td><td class="ty">A</td><td>/etc/docker owner root:root</td><td>checks/check_3_5.sh</td><td class="mono">stat %U:%G</td><td><span class="st done">Xong</span></td></tr>
+        <tr><td class="code">3.6</td><td class="ty">A</td><td>/etc/docker quyền ≤ 755</td><td>checks/check_3_6.sh</td><td class="mono">stat %a</td><td><span class="st done">Xong</span></td></tr>
+        <tr><td class="code">3.15</td><td class="ty">A</td><td>docker.sock owner root:docker</td><td>checks/check_3_15.sh</td><td class="mono">stat %U:%G</td><td><span class="st done">Xong</span></td></tr>
+        <tr><td class="code">3.16</td><td class="ty">A</td><td>docker.sock quyền ≤ 660</td><td>checks/check_3_16.sh</td><td class="mono">stat %a</td><td><span class="st done">Xong</span></td></tr>
+        <tr><td class="code">3.17</td><td class="ty">M</td><td>daemon.json owner root:root</td><td>manual/m_3_17.sh → checks/check_3_17.sh</td><td class="mono">stat %U:%G</td><td><span class="st both">Có script</span></td></tr>
+        <tr><td class="code">3.18</td><td class="ty">M</td><td>daemon.json quyền ≤ 644</td><td>manual/m_3_18.sh → checks/check_3_18.sh</td><td class="mono">stat %a</td><td><span class="st both">Có script</span></td></tr>
+        <tr class="grp"><td colspan="6">Nhóm 4 · Container images and build file</td></tr>
+        <tr><td class="code">4.1</td><td class="ty">M</td><td>Container chạy bằng user riêng</td><td>manual/m_4_1.sh</td><td class="mono">/proc/1/status Uid, .Config.User</td><td><span class="st both">Có script</span></td></tr>
+        <tr class="grp"><td colspan="6">Nhóm 5 · Container runtime</td></tr>
+        <tr><td class="code">5.5</td><td class="ty">M</td><td>Không dùng privileged container</td><td>manual/m_5_5.sh → checks/check_5_5.sh</td><td class="mono">HostConfig.Privileged</td><td><span class="st both">Có script</span></td></tr>
+        <tr><td class="code">5.11</td><td class="ty">M</td><td>Giới hạn bộ nhớ container</td><td>manual/m_5_11.sh</td><td class="mono">HostConfig.Memory</td><td><span class="st both">Có script</span></td></tr>
+        <tr><td class="code">5.14</td><td class="ty">M</td><td>Bind cổng vào interface cụ thể</td><td>manual/m_5_14.sh</td><td class="mono">NetworkSettings.Ports</td><td><span class="st both">Có script</span></td></tr>
+        <tr><td class="code">5.18</td><td class="ty">M</td><td>Không cấp thiết bị host</td><td>manual/m_5_18.sh</td><td class="mono">HostConfig.Devices</td><td><span class="st both">Có script</span></td></tr>
+        <tr><td class="code">5.22</td><td class="ty">M</td><td>Không tắt seccomp mặc định</td><td>manual/m_5_22.sh</td><td class="mono">SecurityOpt, docker info</td><td><span class="st both">Có script</span></td></tr>
+        <tr><td class="code">5.25</td><td class="ty">M</td><td>Xác nhận cgroup</td><td>manual/m_5_25.sh</td><td class="mono">HostConfig.CgroupParent</td><td><span class="st both">Có script</span></td></tr>
+        <tr><td class="code">5.27</td><td class="ty">M</td><td>Health check khi chạy</td><td>manual/m_5_27.sh</td><td class="mono">State.Health</td><td><span class="st both">Có script</span></td></tr>
+        <tr class="grp"><td colspan="6">Kiểm tra bổ sung (giữ lại)</td></tr>
+        <tr><td class="code">5.32</td><td class="ty">M</td><td>Không mount docker.sock vào container</td><td>manual/m_5_32.sh → checks/check_5_32.sh</td><td class="mono">Mounts</td><td><span class="st done">Giữ · có script</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+</div>
+</body></html>

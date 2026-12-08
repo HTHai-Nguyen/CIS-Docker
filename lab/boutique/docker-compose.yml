@@ -1,0 +1,159 @@
+# =============================================================================
+# lab/boutique/docker-compose.yml — Google Online Boutique chạy bằng Docker Compose
+# Nguồn: https://github.com/GoogleCloudPlatform/microservices-demo (Apache-2.0)
+# Dùng image dựng sẵn của Google (giống release/kubernetes-manifests.yaml, v0.10.7);
+# cấu hình chuyển từ Kubernetes sang Compose.
+#
+# 11 microservice + Redis:
+#   frontend(Go) ─┬─ productcatalog(Go)   ─ currency(Node)   ─ cart(.NET) ── redis-cart
+#                 ├─ recommendation(Py)   ─ shipping(Go)     ─ ad(Java)
+#                 └─ checkout(Go) ── payment(Node), email(Py), shipping, currency, cart, productcatalog
+#
+# Bảo mật giống bản Kubernetes gốc: chạy user 1000, read-only rootfs,
+# cap_drop ALL, no-new-privileges, không privileged, không mount docker.sock.
+#
+# Profile tùy chọn:
+#   load     : loadgenerator (Locust) giả lập người dùng mua hàng
+#   insecure : portainer (mount docker.sock -> CIS 5.32), cadvisor (privileged -> CIS 5.5)
+# =============================================================================
+name: boutique
+
+x-ms: &ms
+  restart: unless-stopped
+  user: "1000:1000"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  networks: [shop]
+
+
+services:
+  frontend:
+    <<: *ms
+    image: ${OB_REGISTRY:-us-central1-docker.pkg.dev/online-boutique-ci/microservices-demo}/frontend:${OB_VERSION:-v0.10.7}
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${SHOP_PORT:-8088}:8080"
+    environment:
+      PORT: "8080"
+      PRODUCT_CATALOG_SERVICE_ADDR: productcatalogservice:3550
+      CURRENCY_SERVICE_ADDR: currencyservice:7000
+      CART_SERVICE_ADDR: cartservice:7070
+      RECOMMENDATION_SERVICE_ADDR: recommendationservice:8080
+      SHIPPING_SERVICE_ADDR: shippingservice:50051
+      CHECKOUT_SERVICE_ADDR: checkoutservice:5050
+      AD_SERVICE_ADDR: adservice:9555
+      SHOPPING_ASSISTANT_SERVICE_ADDR: shoppingassistantservice:80
+      ENABLE_PROFILER: "0"
+    depends_on: [productcatalogservice, currencyservice, cartservice,
+                 recommendationservice, shippingservice, checkoutservice, adservice]
+
+  productcatalogservice:
+    <<: *ms
+    image: ${OB_REGISTRY:-us-central1-docker.pkg.dev/online-boutique-ci/microservices-demo}/productcatalogservice:${OB_VERSION:-v0.10.7}
+    environment: { PORT: "3550", DISABLE_PROFILER: "1" }
+
+  currencyservice:
+    <<: *ms
+    image: ${OB_REGISTRY:-us-central1-docker.pkg.dev/online-boutique-ci/microservices-demo}/currencyservice:${OB_VERSION:-v0.10.7}
+    environment: { PORT: "7000", DISABLE_PROFILER: "1" }
+
+  cartservice:
+    <<: *ms
+    image: ${OB_REGISTRY:-us-central1-docker.pkg.dev/online-boutique-ci/microservices-demo}/cartservice:${OB_VERSION:-v0.10.7}
+    environment: { REDIS_ADDR: "redis-cart:6379" }
+    depends_on: [redis-cart]
+
+  redis-cart:
+    <<: *ms
+    image: redis:7-alpine
+    tmpfs:
+      - /data            # giống emptyDir trong Kubernetes: giỏ hàng lưu tạm
+
+  recommendationservice:
+    <<: *ms
+    image: ${OB_REGISTRY:-us-central1-docker.pkg.dev/online-boutique-ci/microservices-demo}/recommendationservice:${OB_VERSION:-v0.10.7}
+    environment:
+      PORT: "8080"
+      PRODUCT_CATALOG_SERVICE_ADDR: productcatalogservice:3550
+      DISABLE_PROFILER: "1"
+    depends_on: [productcatalogservice]
+
+  shippingservice:
+    <<: *ms
+    image: ${OB_REGISTRY:-us-central1-docker.pkg.dev/online-boutique-ci/microservices-demo}/shippingservice:${OB_VERSION:-v0.10.7}
+    environment: { PORT: "50051", DISABLE_PROFILER: "1" }
+
+  adservice:
+    <<: *ms
+    image: ${OB_REGISTRY:-us-central1-docker.pkg.dev/online-boutique-ci/microservices-demo}/adservice:${OB_VERSION:-v0.10.7}
+    environment: { PORT: "9555" }
+
+  paymentservice:
+    <<: *ms
+    image: ${OB_REGISTRY:-us-central1-docker.pkg.dev/online-boutique-ci/microservices-demo}/paymentservice:${OB_VERSION:-v0.10.7}
+    environment: { PORT: "50051", DISABLE_PROFILER: "1" }
+
+  emailservice:
+    <<: *ms
+    image: ${OB_REGISTRY:-us-central1-docker.pkg.dev/online-boutique-ci/microservices-demo}/emailservice:${OB_VERSION:-v0.10.7}
+    environment: { PORT: "8080", DISABLE_PROFILER: "1" }
+
+  checkoutservice:
+    <<: *ms
+    image: ${OB_REGISTRY:-us-central1-docker.pkg.dev/online-boutique-ci/microservices-demo}/checkoutservice:${OB_VERSION:-v0.10.7}
+    environment:
+      PORT: "5050"
+      PRODUCT_CATALOG_SERVICE_ADDR: productcatalogservice:3550
+      SHIPPING_SERVICE_ADDR: shippingservice:50051
+      PAYMENT_SERVICE_ADDR: paymentservice:50051
+      EMAIL_SERVICE_ADDR: emailservice:8080
+      CURRENCY_SERVICE_ADDR: currencyservice:7000
+      CART_SERVICE_ADDR: cartservice:7070
+    depends_on: [productcatalogservice, shippingservice, paymentservice,
+                 emailservice, currencyservice, cartservice]
+
+  # ---------------- Profile "load": giả lập khách hàng ----------------
+  loadgenerator:
+    <<: *ms
+    profiles: [load]
+    image: ${OB_REGISTRY:-us-central1-docker.pkg.dev/online-boutique-ci/microservices-demo}/loadgenerator:${OB_VERSION:-v0.10.7}
+    environment:
+      FRONTEND_ADDR: frontend:8080
+      USERS: "5"
+      RATE: "1"
+    depends_on: [frontend]
+
+  # ---------------- Profile "insecure": cố ý vi phạm CIS ----------------
+  portainer:
+    profiles: [insecure]
+    image: portainer/portainer-ce:lts
+    restart: unless-stopped
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${PORTAINER_PORT:-9000}:9000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock      # vi phạm CIS 5.32
+      - portainer_data:/data
+    networks: [shop]
+
+  cadvisor:
+    profiles: [insecure]
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    restart: unless-stopped
+    privileged: true                                   # vi phạm CIS 5.5
+    devices:
+      - /dev/kmsg
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${CADVISOR_PORT:-8082}:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro                           # chứa docker.sock -> 5.32
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    networks: [shop]
+
+networks:
+  shop:
+
+volumes:
+  portainer_data:

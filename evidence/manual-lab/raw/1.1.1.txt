@@ -1,0 +1,23 @@
+# CIS Docker Benchmark v1.9.0 - 1.1.1: Phân vùng riêng cho dữ liệu Docker
+# Host: fedorix | 2026-12-08 07:47:03 | user: root
+
+$ docker info -f '{{ .DockerRootDir }}'
+    /var/lib/docker
+
+$ grep '/var/lib/docker\s' /proc/mounts
+
+$ mountpoint -- '/var/lib/docker'
+    /var/lib/docker is not a mountpoint
+
+$ df -h --output=source,fstype,size,target '/var/lib/docker'
+    Filesystem     Type   Size Mounted on
+    /dev/sdb5      btrfs  198G /
+
+$ findmnt -no SOURCE,TARGET,FSTYPE / '/var/lib/docker'
+
+$ stat -c 'dev=%d  %n' '/var/lib' '/var/lib/docker'
+    dev=39  /var/lib
+    dev=39  /var/lib/docker
+
+# KẾT LUẬN ĐỀ XUẤT
+[1.1.1] FAIL   | Docker data directory nằm trên phân vùng riêng | evidence: DockerRootDir=/var/lib/docker KHÔNG phải mountpoint, nằm chung phân vùng '/' (/dev/sdb5) -> sửa: tạo phân vùng/LVM riêng cho /var/lib/docker

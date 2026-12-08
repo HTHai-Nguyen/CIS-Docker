@@ -1,0 +1,8 @@
+# CIS Docker Benchmark v1.9.0 - 3.18: daemon.json quyền 644 hoặc chặt hơn
+# Host: fedorix | 2026-12-08 07:47:03 | user: root
+
+$ stat -c %a /etc/docker/daemon.json
+    644
+
+# KẾT LUẬN ĐỀ XUẤT
+[3.18] PASS   | daemon.json quyền 644 hoặc chặt hơn | evidence: /etc/docker/daemon.json mode=644 (yêu cầu 644 hoặc chặt hơn)

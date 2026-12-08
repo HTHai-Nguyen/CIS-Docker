@@ -1,0 +1,11 @@
+== cisdock | CIS Docker Benchmark v1.9.0 | tiêu chí MANUAL: KẾT LUẬN ĐỀ XUẤT ==
+Host: fedorix | 2026-11-30 18:58:38 | user: root
+Docker: Docker version 29.10.0, build fdd4b8e
+Kết luận dưới đây là đề xuất của script; người kiểm tra xác nhận trong checklist_manual.md
+-----------------------------------------------------------------
+[2.3] PASS   | Docker daemon log-level là info | evidence: tham số dockerd: không đặt; /etc/docker/daemon.json log-level: không đặt (mặc định của Docker là info)
+[2.15] PASS   | Container bị hạn chế nhận thêm đặc quyền (no-new-privileges) | evidence: dockerd --no-new-privileges: không đặt; daemon.json no-new-privileges: true
+[3.17] PASS   | daemon.json owner là root:root | evidence: /etc/docker/daemon.json owner=root:root (yêu cầu root:root)
+[3.18] PASS   | daemon.json quyền 644 hoặc chặt hơn | evidence: /etc/docker/daemon.json mode=644 (yêu cầu 644 hoặc chặt hơn)
+-----------------------------------------------------------------
+Tổng kết (đề xuất): PASS=4  FAIL=0  MANUAL=0  N/A=0

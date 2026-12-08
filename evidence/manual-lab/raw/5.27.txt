@@ -1,0 +1,20 @@
+# CIS Docker Benchmark v1.9.0 - 5.27: Container có health check
+# Host: fedorix | 2026-12-08 07:47:03 | user: root
+
+$ docker ps --quiet | xargs -r docker inspect --format '{{ .Id }}: Health={{if .State.Health}}{{ .State.Health.Status }}{{else}}No HEALTHCHECK{{end}}'
+    76c00fac7ec357a2192997e9f211cba03e8ce781d7a48f90141f8f7a65683a2f: Health=healthy
+    template parsing error: template: :1:29: executing "" at <.State.Health>: map has no entry for key "Health"
+    template parsing error: template: :1:29: executing "" at <.State.Health>: map has no entry for key "Health"
+    template parsing error: template: :1:29: executing "" at <.State.Health>: map has no entry for key "Health"
+    template parsing error: template: :1:29: executing "" at <.State.Health>: map has no entry for key "Health"
+    template parsing error: template: :1:29: executing "" at <.State.Health>: map has no entry for key "Health"
+    template parsing error: template: :1:29: executing "" at <.State.Health>: map has no entry for key "Health"
+    template parsing error: template: :1:29: executing "" at <.State.Health>: map has no entry for key "Health"
+    template parsing error: template: :1:29: executing "" at <.State.Health>: map has no entry for key "Health"
+    template parsing error: template: :1:29: executing "" at <.State.Health>: map has no entry for key "Health"
+    template parsing error: template: :1:29: executing "" at <.State.Health>: map has no entry for key "Health"
+    template parsing error: template: :1:29: executing "" at <.State.Health>: map has no entry for key "Health"
+    template parsing error: template: :1:29: executing "" at <.State.Health>: map has no entry for key "Health"
+
+# KẾT LUẬN ĐỀ XUẤT
+[5.27] FAIL   | Container có health check khi chạy | evidence: không có HEALTHCHECK: boutique-frontend-1, boutique-checkoutservice-1, boutique-recommendationservice-1, boutique-cartservice-1, boutique-portainer-1, boutique-adservice-1, boutique-currencyservice-1, boutique-shippingservice-1, boutique-emailservice-1, boutique-paymentservice-1, boutique-productcatalogservice-1, boutique-redis-cart-1; có health: boutique-cadvisor-1(healthy) -> sửa: thêm HEALTHCHECK vào Dockerfile hoặc --health-cmd / healthcheck: trong compose

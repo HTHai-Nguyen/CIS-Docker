@@ -1,0 +1,14 @@
+# CIS Docker Benchmark v1.9.0 - 2.15: Hạn chế container nhận thêm đặc quyền
+# Host: fedorix | 2026-12-08 07:47:03 | user: root
+
+$ ps -ef | grep '[d]ockerd'
+    root        1564       1  0 07:35 ?        00:00:03 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+
+$ cat /etc/docker/daemon.json
+    {}
+
+$ docker info --format '{{json .SecurityOptions}}'
+    ["name=seccomp,profile=builtin","name=cgroupns"]
+
+# KẾT LUẬN ĐỀ XUẤT
+[2.15] FAIL   | Container bị hạn chế nhận thêm đặc quyền (no-new-privileges) | evidence: dockerd --no-new-privileges: không đặt; daemon.json no-new-privileges: không đặt -> sửa: thêm "no-new-privileges": true vào daemon.json, dockerd --validate, restart docker

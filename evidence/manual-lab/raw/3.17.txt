@@ -1,0 +1,7 @@
+# CIS Docker Benchmark v1.9.0 - 3.17: daemon.json owner root:root
+# Host: fedorix | 2026-12-08 07:47:03 | user: root
+
+$ stat -c %U:%G /etc/docker/daemon.json | grep -v root:root
+
+# KẾT LUẬN ĐỀ XUẤT
+[3.17] PASS   | daemon.json owner là root:root | evidence: /etc/docker/daemon.json owner=root:root (yêu cầu root:root)

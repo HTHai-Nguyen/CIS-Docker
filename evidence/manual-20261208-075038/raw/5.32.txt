@@ -1,0 +1,8 @@
+# CIS Docker Benchmark v1.9.0 - 5.32: Không mount docker.sock vào container
+# Host: fedorix | 2026-12-08 07:50:38 | user: root
+
+$ docker ps --quiet --all | xargs -r docker inspect --format '{{ .Id }}: Volumes={{ .Mounts }}' | grep docker.sock
+    982d25e9c7733d6d1d3c21900c63a0b04f525a3aa390f11ed5f2753aaeb830b6: Volumes=[map[Destination:/data Driver:local Mode:rw Name:boutique_portainer_data Propagation: RW:true Source:/var/lib/docker/volumes/boutique_portainer_data/_data Type:volume] map[Destination:/var/run/docker.sock Mode:rw Propagation:rprivate RW:true Source:/var/run/docker.sock Type:bind]]
+
+# KẾT LUẬN ĐỀ XUẤT
+[5.32] FAIL   | Không mount Docker socket vào container | evidence: 3 mount vi phạm / 13 container: /boutique-cadvisor-1 /:/rootfs (mount thư mục cha chứa docker.sock); /boutique-cadvisor-1 /var/run:/var/run (mount thư mục cha chứa docker.sock); /boutique-portainer-1 /var/run/docker.sock:/var/run/docker.sock (mount trực tiếp docker.sock) -> sửa: bỏ volume chứa docker.sock khỏi container

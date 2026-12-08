@@ -1,0 +1,20 @@
+# CIS Docker Benchmark v1.9.0 - 5.18: Không cấp thiết bị host cho container
+# Host: fedorix | 2026-12-08 07:47:03 | user: root
+
+$ docker ps --quiet --all | xargs -r docker inspect --format '{{ .Id }}: Devices={{ .HostConfig.Devices }}'
+    bdfe84554a88e0d85b539c1fd7b63a80c4855ebbb331bda7405ebe3e41031868: Devices=<no value>
+    cdb7c6dc312105ba1bab4b0a87674cf9b886c02a2488d4cd9232cb7b543eb5d0: Devices=<no value>
+    8eb1ce73508eabfb29a8df033887e86ddd631bb880dff12b2c081c8a084e81e9: Devices=<no value>
+    f451863beb0e25ce087e69a6334daaf225682d6e01f2c1372950160bfe3a6a82: Devices=<no value>
+    76c00fac7ec357a2192997e9f211cba03e8ce781d7a48f90141f8f7a65683a2f: Devices=[map[CgroupPermissions:rwm PathInContainer:/dev/kmsg PathOnHost:/dev/kmsg]]
+    982d25e9c7733d6d1d3c21900c63a0b04f525a3aa390f11ed5f2753aaeb830b6: Devices=<no value>
+    d29e3453700a49414dff3a4f62c94995cc28ea9b5ba4a6ff570fabea9fbbd0a1: Devices=<no value>
+    ec82377bdf33ef058dbd03c1ce871b6c40606f07b2eae687ecedb4de80de46e3: Devices=<no value>
+    50d97930f4e9420913b51348a4f548dee92d9993cfdf1281aacef1b5aa488535: Devices=<no value>
+    491b2f8619d4a6bef6e51d6dd4d6a99b7125be029a60fbc5b26ee6f55777d3f2: Devices=<no value>
+    c2d535cb264332b71544752213a41737d4ec513aed671e809d43fa80527a4ee5: Devices=<no value>
+    41e260f50e889ff0ac384ec87e8cea92c1dfcebdebaf2d7dc90a3bc136666969: Devices=<no value>
+    f094d53ccd18a571018b020ffec148bfdc8cff7d2476c2ccad90ad53071882ff: Devices=<no value>
+
+# KẾT LUẬN ĐỀ XUẤT
+[5.18] MANUAL | Không cấp trực tiếp thiết bị host cho container | evidence: container có thiết bị host: boutique-cadvisor-1 /dev/kmsg:/dev/kmsg:rwm -> người kiểm tra xác nhận thiết bị có cần không và bỏ quyền 'm' nếu không cần

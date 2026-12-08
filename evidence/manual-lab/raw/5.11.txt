@@ -1,0 +1,20 @@
+# CIS Docker Benchmark v1.9.0 - 5.11: Giới hạn bộ nhớ container
+# Host: fedorix | 2026-12-08 07:47:03 | user: root
+
+$ docker ps --quiet --all | xargs -r docker inspect --format '{{ .Id }}: Memory={{ .HostConfig.Memory }}'
+    bdfe84554a88e0d85b539c1fd7b63a80c4855ebbb331bda7405ebe3e41031868: Memory=0
+    cdb7c6dc312105ba1bab4b0a87674cf9b886c02a2488d4cd9232cb7b543eb5d0: Memory=0
+    8eb1ce73508eabfb29a8df033887e86ddd631bb880dff12b2c081c8a084e81e9: Memory=0
+    f451863beb0e25ce087e69a6334daaf225682d6e01f2c1372950160bfe3a6a82: Memory=0
+    76c00fac7ec357a2192997e9f211cba03e8ce781d7a48f90141f8f7a65683a2f: Memory=0
+    982d25e9c7733d6d1d3c21900c63a0b04f525a3aa390f11ed5f2753aaeb830b6: Memory=0
+    d29e3453700a49414dff3a4f62c94995cc28ea9b5ba4a6ff570fabea9fbbd0a1: Memory=0
+    ec82377bdf33ef058dbd03c1ce871b6c40606f07b2eae687ecedb4de80de46e3: Memory=0
+    50d97930f4e9420913b51348a4f548dee92d9993cfdf1281aacef1b5aa488535: Memory=0
+    491b2f8619d4a6bef6e51d6dd4d6a99b7125be029a60fbc5b26ee6f55777d3f2: Memory=0
+    c2d535cb264332b71544752213a41737d4ec513aed671e809d43fa80527a4ee5: Memory=0
+    41e260f50e889ff0ac384ec87e8cea92c1dfcebdebaf2d7dc90a3bc136666969: Memory=0
+    f094d53ccd18a571018b020ffec148bfdc8cff7d2476c2ccad90ad53071882ff: Memory=0
+
+# KẾT LUẬN ĐỀ XUẤT
+[5.11] FAIL   | Giới hạn bộ nhớ cho container | evidence: 13/13 container không giới hạn bộ nhớ (Memory=0): boutique-frontend-1, boutique-checkoutservice-1, boutique-recommendationservice-1, boutique-cartservice-1, boutique-cadvisor-1, boutique-portainer-1, boutique-adservice-1, boutique-currencyservice-1, boutique-shippingservice-1, boutique-emailservice-1, boutique-paymentservice-1, boutique-productcatalogservice-1, boutique-redis-cart-1 -> sửa: chạy với --memory (vd --memory 256m) hoặc mem_limit trong compose

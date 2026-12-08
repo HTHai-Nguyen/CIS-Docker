@@ -1,0 +1,27 @@
+# CIS Docker Benchmark v1.9.0 - 4.1: Container chạy bằng user không phải root
+# Host: fedorix | 2026-12-08 07:50:38 | user: root
+
+$ docker ps --quiet | xargs -r -I{} docker exec {} cat /proc/1/status | grep '^Uid:' | awk '{print $3}'
+    1000
+    0
+    1000
+    1000
+    1000
+    1000
+    1000
+
+# boutique-frontend-1: PID=8564 User='1000:1000' UID hiệu lực=1000
+# boutique-checkoutservice-1: PID=8485 User='1000:1000' UID hiệu lực=1000
+# boutique-recommendationservice-1: PID=8357 User='1000:1000' UID hiệu lực=1000
+# boutique-cartservice-1: PID=8423 User='1000:1000' UID hiệu lực=1000
+# boutique-cadvisor-1: PID=7778 User='' UID hiệu lực=0
+# boutique-portainer-1: PID=7860 User='' UID hiệu lực=0
+# boutique-adservice-1: PID=7596 User='1000:1000' UID hiệu lực=1000
+# boutique-currencyservice-1: PID=8221 User='1000:1000' UID hiệu lực=1000
+# boutique-shippingservice-1: PID=8280 User='1000:1000' UID hiệu lực=1000
+# boutique-emailservice-1: PID=8152 User='1000:1000' UID hiệu lực=1000
+# boutique-paymentservice-1: PID=8083 User='1000:1000' UID hiệu lực=1000
+# boutique-productcatalogservice-1: PID=7682 User='1000:1000' UID hiệu lực=1000
+# boutique-redis-cart-1: PID=8007 User='1000:1000' UID hiệu lực=1000
+# KẾT LUẬN ĐỀ XUẤT
+[4.1] FAIL   | Container chạy bằng user không phải root | evidence: 2/13 container đang chạy bằng root: boutique-cadvisor-1(uid=0, User=''), boutique-portainer-1(uid=0, User='') -> sửa: thêm USER <tên> vào Dockerfile hoặc chạy với --user
